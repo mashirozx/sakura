@@ -1677,9 +1677,7 @@ function html_tag_parser($content)
     if (preg_match_all('/\!\{.*?\)\[.*?\]/i', $content, $matches)) {
         foreach ($matches[0] as $match) {
             $replaced = preg_replace('/!\{([^\{\}]+)*\}\(' . $url_regex . '\)\[' . $url_regex . '\]/i', $with_thumbnail, $match);
-            if ($replaced !== null) {
-                $content = str_replace($match, $replaced, $content);
-            }
+            $content = str_replace($match, $replaced === null ? '' : $replaced, $content);
         }
     }
 
