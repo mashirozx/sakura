@@ -1640,75 +1640,60 @@ function html_tag_parser($content)
                 $content
             );
         }
+    }
 
-        //Fancybox
-        /* Markdown Regex Pattern for Matching URLs:
-         * https://daringfireball.net/2010/07/improved_regex_for_matching_urls
-         */
-        $url_regex = '((?:https?:\/\/|www\d{0,3}[.]|[a-z0-9.\-]+[.][a-z]{2,4}\/)(?:[^\s()<>]+|\(([^\s()<>]+|(\([^\s()<>]+\)))*\))+(?:\(([^\s()<>]+|(\([^\s()<>]+\)))*\)|[^\s`!()\[\]{};:\'".,<>?«»“”‘’]))';
+    //Fancybox
+    /* Markdown Regex Pattern for Matching URLs:
+     * https://daringfireball.net/2010/07/improved_regex_for_matching_urls
+     */
+    $url_regex = '((?:https?:\/\/|www\d{0,3}[.]|[a-z0-9.\-]+[.][a-z]{2,4}\/)(?:[^\s()<>]+|\(([^\s()<>]+|(\([^\s()<>]+\)))*\))+(?:\(([^\s()<>]+|(\([^\s()<>]+\)))*\)|[^\s`!()\[\]{};:\'".,<>?«»“”‘’]))';
 
-        //With Thumbnail: !{alt}(url)[th_url]
-        if (preg_match_all('/\!\{.*?\)\[.*?\]/i', $content, $matches)) {
-            for ($i = 0; $i < sizeof($matches); $i++) {
-                $content = str_replace($matches[$i], preg_replace(
-                    '/!\{([^\{\}]+)*\}\(' . $url_regex . '\)\[' . $url_regex . '\]/i',
-                    '<a data-fancybox="gallery"
+    if (is_feed()) {
+        $with_thumbnail = '<a href="$2"><img src="$7" alt="$1" title="$1"></a>';
+        $without_thumbnail = '<a href="$2"><img src="$2" alt="$1" title="$1"></a>';
+        $github_card = '<a href="https://github.com/$1">';
+    } else {
+        $with_thumbnail = '<a data-fancybox="gallery"
                         data-caption="$1"
                         class="fancybox"
                         href="$2"
                         alt="$1"
-                        title="$1"><img src="$7" target="_blank" rel="nofollow" class="fancybox"></a>',
-                    $matches[$i]),
-                    $content);
-            }
-        }
-
-        //Without Thumbnail :!{alt}(url)
-        $content = preg_replace(
-            '/!\{([^\{\}]+)*\}\(' . $url_regex . '\)/i',
-            '<a data-fancybox="gallery"
+                        title="$1"><img src="$7" target="_blank" rel="nofollow" class="fancybox"></a>';
+        $without_thumbnail = '<a data-fancybox="gallery"
                 data-caption="$1"
                 class="fancybox"
                 href="$2"
                 alt="$1"
-                title="$1"><img src="$2" target="_blank" rel="nofollow" class="fancybox"></a>',
-            $content
-        );
-
-        //Github cards
-        $content = preg_replace(
-            '/\[github repo=[\'"]([^\'"]+)[\'"]\]/i',
-            '
+                title="$1"><img src="$2" target="_blank" rel="nofollow" class="fancybox"></a>';
+        $github_card = '
             <iframe frameborder="0" scrolling="0" allowtransparency="true"
                     src="https://api.2heng.xin/github-card/?repo=$1"
                     width="400" height="153"
                     style="margin-left: 50%; transform: translateX(-50%);"></iframe>
-            ',
-            $content
-        );
+            ';
     }
-    //html tag parser for rss
-    if (is_feed()) {
-        //Fancybox
-        $url_regex = '((?:https?:\/\/|www\d{0,3}[.]|[a-z0-9.\-]+[.][a-z]{2,4}\/)(?:[^\s()<>]+|\(([^\s()<>]+|(\([^\s()<>]+\)))*\))+(?:\(([^\s()<>]+|(\([^\s()<>]+\)))*\)|[^\s`!()\[\]{};:\'".,<>?«»“”‘’]))';
-        if (preg_match_all('/\!\{.*?\)\[.*?\]/i', $content, $matches)) {
-            for ($i = 0; $i < sizeof($matches); $i++) {
-                $content = str_replace(
-                    $matches[$i],
-                    preg_replace('/!\{([^\{\}]+)*\}\(' . $url_regex . '\)\[' . $url_regex . '\]/i', '<a href="$2"><img src="$7" alt="$1" title="$1"></a>', $matches[$i]),
-                    $content
-                );
-            }
-        }
-        $content = preg_replace('/!\{([^\{\}]+)*\}\(' . $url_regex . '\)/i', '<a href="$2"><img src="$2" alt="$1" title="$1"></a>', $content);
 
-        //Github cards
-        $content = preg_replace(
-            '/\[github repo=[\'"]([^\'"]+)[\'"]\]/i',
-            '<a href="https://github.com/$1">',
-            $content
-        );
+    //With Thumbnail: !{alt}(url)[th_url]
+    if (preg_match_all('/\!\{.*?\)\[.*?\]/i', $content, $matches)) {
+        foreach ($matches[0] as $match) {
+            $replaced = preg_replace('/!\{([^\{\}]+)*\}\(' . $url_regex . '\)\[' . $url_regex . '\]/i', $with_thumbnail, $match);
+            $content = str_replace($match, $replaced === null ? '' : $replaced, $content);
+        }
     }
+
+    //Without Thumbnail :!{alt}(url)
+    $content = preg_replace(
+        '/!\{([^\{\}]+)*\}\(' . $url_regex . '\)/i',
+        $without_thumbnail,
+        $content
+    );
+
+    //Github cards
+    $content = preg_replace(
+        '/\[github repo=[\'"]([^\'"]+)[\'"]\]/i',
+        $github_card,
+        $content
+    );
     return $content;
 }
 add_filter('the_content', 'html_tag_parser'); //替换文章关键词
