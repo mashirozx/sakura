@@ -1831,7 +1831,11 @@ function save_markdown_comment($comment_ID, $comment_approved)
     $comment = get_comment($comment_ID);
     $comment_content = $comment_markdown_content;
     //store markdow content
-    $wpdb->query("UPDATE wp_comments SET comment_markdown='" . $comment_content . "' WHERE comment_ID='" . $comment_ID . "';");
+    $wpdb->query($wpdb->prepare(
+        "UPDATE {$wpdb->comments} SET comment_markdown = %s WHERE comment_ID = %d",
+        $comment_content,
+        $comment_ID
+    ));
 }
 add_action('comment_post', 'save_markdown_comment', 10, 2);
 
