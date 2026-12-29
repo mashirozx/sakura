@@ -1242,11 +1242,28 @@ function push_bili_smilies()
 }
 push_bili_smilies();
 
-function bili_smile_filter($content)
+function sakura_bili_smile_format($content, $feed = null)
 {
     global $bilismiliestrans;
-    $content = str_replace(array_keys($bilismiliestrans), $bilismiliestrans, $content);
-    return $content;
+    if ($feed === null) {
+        $feed = is_feed();
+    }
+    if (!$feed) {
+        return str_replace(array_keys($bilismiliestrans), $bilismiliestrans, $content);
+    }
+    $rss_map = array();
+    foreach ($bilismiliestrans as $key => $html) {
+        if (preg_match('/<img[^>]+src="([^"]+)"/i', $html, $matches)) {
+            $src = str_replace('/img/bili/', '/img/bili/hd/ic_emoji_', $matches[1]);
+            $rss_map[$key] = '<img src="' . $src . '" alt="emoji" style="height: 2em; max-height: 2em;">';
+        }
+    }
+    return str_replace(array_keys($rss_map), array_values($rss_map), $content);
+}
+
+function bili_smile_filter($content)
+{
+    return sakura_bili_smile_format($content);
 }
 add_filter('the_content', 'bili_smile_filter'); //替换文章关键词
 add_filter('comment_text', 'bili_smile_filter'); //替换评论关键词
@@ -1262,16 +1279,20 @@ function featuredtoRSS($content)
 add_filter('the_excerpt_rss', 'featuredtoRSS');
 add_filter('the_content_feed', 'featuredtoRSS');
 
-//
-function bili_smile_filter_rss($content)
+function comment_picture_support_rss($content)
 {
-    $content = str_replace("{{", '<img src="https://cdn.jsdelivr.net/gh/moezx/cdn@2.9.4/img/bili/hd/ic_emoji_', $content);
-    $content = str_replace("}}", '.png" alt="emoji" style="height: 2em; max-height: 2em;">', $content);
     $content = str_replace('[img]', '<img src="', $content);
     $content = str_replace('[/img]', '" style="display: block;margin-left: auto;margin-right: auto;">', $content);
     return $content;
 }
-add_filter('comment_text_rss', 'bili_smile_filter_rss'); //替换评论rss关键词
+
+// 兼容旧调用；评论 RSS 已由上面的 filter 接管
+function bili_smile_filter_rss($content)
+{
+    return comment_picture_support_rss(sakura_bili_smile_format($content, true));
+}
+add_filter('comment_text_rss', 'bili_smile_filter'); //替换评论rss关键词
+add_filter('comment_text_rss', 'comment_picture_support_rss'); //评论 RSS 图片 BBCode
 
 function toc_support($content)
 {
