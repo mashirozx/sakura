@@ -307,7 +307,7 @@ function sakura_head_pattern($cover_type = 'image'){
       global $user_ID;
       if($user_ID && current_user_can('level_10')) {
         if ($cover_type === 'normal') {
-          $edit_this_post_link = '<span class="bull">·</span><a href="'.get_edit_post_link().'">'._e("EDIT","sakura").'</a>';
+          $edit_this_post_link = '<span class="bull">·</span><a href="'.get_edit_post_link().'">'.esc_html__("EDIT","sakura").'</a>';
         } else {
           $edit_this_post_link = '<span class="bull">·</span><a href="'.get_edit_post_link().'">EDIT</a>';
         }
