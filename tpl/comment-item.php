@@ -51,7 +51,7 @@ $loader_svg = function_exists('sakura_cdn_url')
                                         if (function_exists('sakura_get_author_level_html')) {
                                             echo sakura_get_author_level_html($comment->comment_author_email);
                                         } else {
-                                            get_author_class($comment->comment_author_email, $comment->user_id);
+                                            echo get_author_class($comment->comment_author_email, $comment->user_id);
                                         }
                                         ?>
                                     <?php endif; ?>

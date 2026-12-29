@@ -149,7 +149,7 @@ function sakura_render_admin_comment_controls( $comment ) {
 	$comment_ID = $comment->comment_ID;
 	$i_private = get_comment_meta( $comment_ID, '_private', true );
 	$flag = '';
-	$flag .= ' <i class="fa fa-snowflake-o" aria-hidden="true"></i> <a href="javascript:;" data-actionp="set_private" data-idp="' . get_comment_id() . '" id="sp" class="sm" style="color:rgba(0,0,0,.35)">' . __("Private", "sakura") . ': <span class="has_set_private">';
+	$flag .= ' <i class="fa fa-snowflake-o" aria-hidden="true"></i> <a href="javascript:;" data-actionp="set_private" data-idp="' . esc_attr($comment->comment_ID) . '" id="sp" class="sm" style="color:rgba(0,0,0,.35)">' . __("Private", "sakura") . ': <span class="has_set_private">';
 	if (!empty($i_private)) {
 		$flag .= __("Yes", "sakura") . ' <i class="fa fa-lock" aria-hidden="true"></i>';
 	} else {
