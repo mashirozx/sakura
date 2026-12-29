@@ -1936,6 +1936,7 @@ $(function () {
         if ($(this).hasClass('done')) {
             return false;
         } else {
+            var $btn = $(this);
             $(this).addClass('done');
             var id = $(this).data("id"),
                 action = $(this).data('action'),
@@ -1943,10 +1944,16 @@ $(function () {
             var ajax_data = {
                 action: "specs_zan",
                 um_id: id,
-                um_action: action
+                um_action: action,
+                _wpnonce: Poi.nonce
             };
             $.post(Poi.ajaxurl, ajax_data, function (data) {
                 $(rateHolder).html(data);
+            }).fail(function (xhr) {
+                $btn.removeClass('done');
+                if (xhr && xhr.status === 403) {
+                    alert('页面已过期，请刷新后重试。\nPage expired, please refresh and try again.');
+                }
             });
             return false;
         }

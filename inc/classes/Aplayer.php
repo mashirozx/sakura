@@ -66,9 +66,9 @@ class Aplayer
         foreach ((array)$data as $value) {
             $name = $value->name;
             $artists = implode(" / ", (array)$value->artist);
-            $mp3_url = "$api_url?server=$server&type=url&id=" . $value->url_id . '&meting_nonce=' . wp_create_nonce('url#:' . $value->url_id);
-            $cover = "$api_url?server=$server&type=pic&id=" . $value->pic_id . '&meting_nonce=' . wp_create_nonce('pic#:' . $value->url_id);
-            $lyric = "$api_url?server=$server&type=lyric&id=" . $value->lyric_id . '&meting_nonce=' . wp_create_nonce('lyric#:' . $value->url_id);
+            $mp3_url = "$api_url?server=$server&type=url&id=" . $value->url_id . '&meting_nonce=' . wp_create_nonce('url#:' . $value->url_id) . '&_wpnonce=' . wp_create_nonce('wp_rest');
+            $cover = "$api_url?server=$server&type=pic&id=" . $value->pic_id . '&meting_nonce=' . wp_create_nonce('pic#:' . $value->pic_id) . '&_wpnonce=' . wp_create_nonce('wp_rest');
+            $lyric = "$api_url?server=$server&type=lyric&id=" . $value->lyric_id . '&meting_nonce=' . wp_create_nonce('lyric#:' . $value->lyric_id) . '&_wpnonce=' . wp_create_nonce('wp_rest');
             $playlist[] = array(
                 "name" => $name,
                 "artist" => $artists,

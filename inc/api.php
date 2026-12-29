@@ -133,6 +133,9 @@ function feature_gallery() {
  * @rest api接口路径：https://sakura.2heng.xin/wp-json/sakura/v1/database/update
  */
 function update_database() {
+    if (!current_user_can('manage_options') || !check_ajax_referer('wp_rest', '_wpnonce', false)) {
+        return new WP_REST_Response('Unauthorized client.', 403);
+    }
     if (akina_option('cover_cdn_options') == "type_1") {
         $output = Cache::update_database();
         $result = new WP_REST_Response($output, 200);
@@ -179,7 +182,7 @@ function get_qq_info(WP_REST_Request $request) {
             'success' => false,
             'message' => 'Unauthorized client.'
         );
-    } elseif ($_GET['qq']) {
+    } elseif (isset($_GET['qq']) && is_string($_GET['qq']) && preg_match('/^\d+\z/', $_GET['qq'])) {
         $qq = $_GET['qq'];
         $output = QQ::get_qq_info($qq);
     } else {
@@ -200,8 +203,11 @@ function get_qq_info(WP_REST_Request $request) {
  * https://sakura.2heng.xin/wp-json/sakura/v1/qqinfo/avatar
  */
 function get_qq_avatar() {
-    $encrypted = $_GET["qq"];
+    $encrypted = isset($_GET['qq']) && is_string($_GET['qq']) ? $_GET['qq'] : '';
     $imgurl = QQ::get_qq_avatar($encrypted);
+    if (!$imgurl) {
+        return new WP_REST_Response(null, 400);
+    }
     if (akina_option('qq_avatar_link') == 'type_2') {
         $imgdata = file_get_contents($imgurl);
         $response = new WP_REST_Response();
@@ -227,7 +233,10 @@ function bgm_bilibili() {
         );
         $response = new WP_REST_Response($output, 403);
     } else {
-        $page = $_GET["page"] ?: 2;
+        $page = isset($_GET['page']) && is_string($_GET['page']) ? absint($_GET['page']) : 2;
+        if (!$page) {
+            $page = 2;
+        }
         $bgm = new \Sakura\API\Bilibili();
         $html = preg_replace("/\s+|\n+|\r/", ' ', $bgm->get_bgm_items($page));
         $response = new WP_REST_Response($html, 200);
@@ -236,11 +245,13 @@ function bgm_bilibili() {
 }
 
 function meting_aplayer() {
-    $type = $_GET['type'];
-    $id = $_GET['id'];
-    $wpnonce = $_GET['_wpnonce'];
-    $meting_pnonce = $_GET['meting_pnonce'];
-    if ((isset($wpnonce) && !check_ajax_referer('wp_rest', $wpnonce, false)) || (isset($nonce) && !wp_verify_nonce($nonce, $type . '#:' . $id))) {
+    $type = isset($_GET['type']) && is_string($_GET['type']) ? sanitize_text_field($_GET['type']) : '';
+    $id = isset($_GET['id']) && is_string($_GET['id']) ? sanitize_text_field($_GET['id']) : '';
+    $wpnonce_ok = isset($_GET['_wpnonce']) && is_string($_GET['_wpnonce'])
+        && check_ajax_referer('wp_rest', '_wpnonce', false);
+    $meting_nonce_ok = isset($_GET['meting_nonce']) && is_string($_GET['meting_nonce'])
+        && wp_verify_nonce($_GET['meting_nonce'], $type . '#:' . $id);
+    if (!$wpnonce_ok && !$meting_nonce_ok) {
         $output = array(
             'status' => 403,
             'success' => false,

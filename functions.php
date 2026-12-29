@@ -472,7 +472,7 @@ function get_author_class($comment_author_email, $user_id)
 {
     global $wpdb;
     $author_count = count($wpdb->get_results(
-        "SELECT comment_ID as author_count FROM $wpdb->comments WHERE comment_author_email = '$comment_author_email' "));
+        $wpdb->prepare("SELECT comment_ID as author_count FROM $wpdb->comments WHERE comment_author_email = %s", $comment_author_email)));
     if ($author_count >= 1 && $author_count < 5) //数字可自行修改，代表评论次数。
     {
         echo '<span class="showGrade0" title="Lv0"><img src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.9/img/Sakura/images/level/level_0.svg" style="height: 1.5em; max-height: 1.5em; display: inline-block;"></span>';
@@ -558,9 +558,10 @@ add_action('wp_ajax_specs_zan', 'specs_zan');
 function specs_zan()
 {
     global $wpdb, $post;
-    $id = $_POST["um_id"];
-    $action = $_POST["um_action"];
-    if ($action == 'ding') {
+    check_ajax_referer('wp_rest', '_wpnonce');
+    $id = isset($_POST["um_id"]) ? absint($_POST["um_id"]) : 0;
+    $action = isset($_POST["um_action"]) ? sanitize_text_field($_POST["um_action"]) : '';
+    if ($action == 'ding' && $id) {
         $specs_raters = get_post_meta($id, 'specs_zan', true);
         $expire = time() + 99999999;
         $domain = ($_SERVER['HTTP_HOST'] != 'localhost') ? $_SERVER['HTTP_HOST'] : false; // make cookies work with localhost
@@ -602,6 +603,7 @@ function get_the_link_items($id = null)
 
 function get_link_items()
 {
+    $result = '';
     $linkcats = get_terms('link_category');
     if (!empty($linkcats)) {
         foreach ($linkcats as $linkcat) {
@@ -843,7 +845,7 @@ function custom_html()
     echo '<script type="text/javascript" src="' . get_template_directory_uri() . '/js/login.js"></script>' . "\n";
     echo '<script type="text/javascript">' . "\n";
     echo 'jQuery("body").prepend("<div class=\"loading\"><img src=\"https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.9/img/Sakura/images/login_loading.gif\" width=\"58\" height=\"10\"></div><div id=\"bg\"><img /></div>");' . "\n";
-    echo 'jQuery(\'#bg\').children(\'img\').attr(\'src\', \'' . $loginbg . '\').load(function(){' . "\n";
+    echo 'jQuery(\'#bg\').children(\'img\').attr(\'src\', ' . wp_json_encode($loginbg, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ').load(function(){' . "\n";
     echo '	resizeImage(\'bg\');' . "\n";
     echo '	jQuery(window).bind("resize", function() { resizeImage(\'bg\'); });' . "\n";
     echo '	jQuery(\'.loading\').fadeOut();' . "\n";
@@ -864,7 +866,7 @@ function custom_html()
 	$(document).ready(function(){
 		$( \'<p><div id="verification-slider"><div id="slider"><div id="slider_bg"></div><span id="label">»</span><span id="labelTip">Slide to Verificate</span></div><input type="hidden" name="verification" value="verification" /></div><p>\' ).insertBefore( $( ".submit" ) );
 		$(\'form\').attr(\'onsubmit\',\'return verificationOK();\');
-        $(\'h1 a\').attr(\'style\',\'background-image: url(' . akina_option('logo_img') . '); \');
+        $(\'h1 a\').attr(\'style\',' . wp_json_encode('background-image: url(' . akina_option('logo_img') . '); ', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ');
 		$(".forgetmenot").replaceWith(\'<p class="forgetmenot">Remember Me<input name="rememberme" id="rememberme" value="forever" type="checkbox"><label for="rememberme" style="float: right;margin-top: 5px;transform: scale(2);margin-right: -10px;"></label></p>\');
 	});
 	</script>';
@@ -1752,11 +1754,11 @@ function change_avatar($avatar)
         if (get_comment_meta($comment->comment_ID, 'new_field_qq', true)) {
             $qq_number = get_comment_meta($comment->comment_ID, 'new_field_qq', true);
             if (akina_option('qq_avatar_link') == 'off') {
-                return '<img src="https://q2.qlogo.cn/headimg_dl?dst_uin=' . $qq_number . '&spec=100" data-src="' . stripslashes($m[1]) . '" class="lazyload avatar avatar-24 photo" alt="😀" width="24" height="24" onerror="imgError(this,1)">';
+                return '<img src="https://q2.qlogo.cn/headimg_dl?dst_uin=' . $qq_number . '&spec=100" class="lazyload avatar avatar-24 photo" alt="😀" width="24" height="24" onerror="imgError(this,1)">';
             } elseif (akina_option('qq_avatar_link') == 'type_3') {
                 $qqavatar = file_get_contents('http://ptlogin2.qq.com/getface?appid=1006102&imgtype=3&uin=' . $qq_number);
                 preg_match('/:\"([^\"]*)\"/i', $qqavatar, $matches);
-                return '<img src="' . $matches[1] . '" data-src="' . stripslashes($m[1]) . '" class="lazyload avatar avatar-24 photo" alt="😀" width="24" height="24" onerror="imgError(this,1)">';
+                return '<img src="' . $matches[1] . '" class="lazyload avatar avatar-24 photo" alt="😀" width="24" height="24" onerror="imgError(this,1)">';
             } else {
                 $iv = str_repeat($sakura_privkey, 2);
                 $encrypted = openssl_encrypt($qq_number, 'aes-128-cbc', $sakura_privkey, 0, $iv);
@@ -1804,16 +1806,11 @@ if (akina_option('sakura_widget')) {
 // 评论Markdown解析
 function markdown_parser($incoming_comment)
 {
-    global $wpdb, $comment_markdown_content;
+    global $comment_markdown_content;
     $re = '/```([\s\S]*?)```[\s]*|`{1,2}[^`](.*?)`{1,2}|\[.*?\]\([\s\S]*?\)/m';
     if (preg_replace($re, 'temp', $incoming_comment['comment_content']) != strip_tags(preg_replace($re, 'temp', $incoming_comment['comment_content']))) {
         siren_ajax_comment_err('评论只支持Markdown啦，见谅╮(￣▽￣)╭<br>Markdown Supported while <i class="fa fa-code" aria-hidden="true"></i> Forbidden');
         return ($incoming_comment);
-    }
-    $myCustomer = $wpdb->get_row("SELECT * FROM wp_comments");
-    //Add column if not present.
-    if (!isset($myCustomer->comment_markdown)) {
-        $wpdb->query("ALTER TABLE wp_comments ADD comment_markdown text");
     }
     $comment_markdown_content = $incoming_comment['comment_content'];
     include 'inc/Parsedown.php';
@@ -1831,7 +1828,11 @@ function save_markdown_comment($comment_ID, $comment_approved)
     $comment = get_comment($comment_ID);
     $comment_content = $comment_markdown_content;
     //store markdow content
-    $wpdb->query("UPDATE wp_comments SET comment_markdown='" . $comment_content . "' WHERE comment_ID='" . $comment_ID . "';");
+    $wpdb->query($wpdb->prepare(
+        "UPDATE {$wpdb->comments} SET comment_markdown = %s WHERE comment_ID = %d",
+        $comment_content,
+        $comment_ID
+    ));
 }
 add_action('comment_post', 'save_markdown_comment', 10, 2);
 
@@ -1866,33 +1867,45 @@ function create_sakura_table()
 {
     global $wpdb, $sakura_image_array, $sakura_privkey;
     $sakura_table_name = $wpdb->base_prefix . 'sakura';
-    require_once ABSPATH . "wp-admin/includes/upgrade.php";
-    dbDelta("CREATE TABLE IF NOT EXISTS `" . $sakura_table_name . "` (
-        `mate_key` varchar(50) COLLATE utf8_bin NOT NULL,
-        `mate_value` text COLLATE utf8_bin NOT NULL,
-        PRIMARY KEY (`mate_key`)
-        ) ENGINE=MyISAM DEFAULT CHARSET=utf8 COLLATE=utf8_bin AUTO_INCREMENT=1 ;");
-    //default data
-    if (!$wpdb->get_var("SELECT COUNT(*) FROM $sakura_table_name WHERE mate_key = 'manifest_json'")) {
-        $manifest = array(
-            "mate_key" => "manifest_json",
-            "mate_value" => file_get_contents(get_template_directory() . "/manifest/manifest.json"),
-        );
-        $wpdb->insert($sakura_table_name, $manifest);
-    }
-    if (!$wpdb->get_var("SELECT COUNT(*) FROM $sakura_table_name WHERE mate_key = 'json_time'")) {
-        $time = array(
-            "mate_key" => "json_time",
-            "mate_value" => date("Y-m-d H:i:s", time()),
-        );
-        $wpdb->insert($sakura_table_name, $time);
-    }
-    if (!$wpdb->get_var("SELECT COUNT(*) FROM $sakura_table_name WHERE mate_key = 'privkey'")) {
-        $privkey = array(
-            "mate_key" => "privkey",
-            "mate_value" => wp_generate_password(8),
-        );
-        $wpdb->insert($sakura_table_name, $privkey);
+    if (!get_option('sakura_db_version')) {
+        require_once ABSPATH . "wp-admin/includes/upgrade.php";
+        dbDelta("CREATE TABLE IF NOT EXISTS `" . $sakura_table_name . "` (
+            `mate_key` varchar(50) COLLATE utf8_bin NOT NULL,
+            `mate_value` text COLLATE utf8_bin NOT NULL,
+            PRIMARY KEY (`mate_key`)
+            ) ENGINE=MyISAM DEFAULT CHARSET=utf8 COLLATE=utf8_bin AUTO_INCREMENT=1 ;");
+        //default data
+        if (!$wpdb->get_var("SELECT COUNT(*) FROM $sakura_table_name WHERE mate_key = 'manifest_json'")) {
+            $manifest = array(
+                "mate_key" => "manifest_json",
+                "mate_value" => file_get_contents(get_template_directory() . "/manifest/manifest.json"),
+            );
+            $wpdb->insert($sakura_table_name, $manifest);
+        }
+        if (!$wpdb->get_var("SELECT COUNT(*) FROM $sakura_table_name WHERE mate_key = 'json_time'")) {
+            $time = array(
+                "mate_key" => "json_time",
+                "mate_value" => date("Y-m-d H:i:s", time()),
+            );
+            $wpdb->insert($sakura_table_name, $time);
+        }
+        if (!$wpdb->get_var("SELECT COUNT(*) FROM $sakura_table_name WHERE mate_key = 'privkey'")) {
+            $privkey = array(
+                "mate_key" => "privkey",
+                "mate_value" => wp_generate_password(8),
+            );
+            $wpdb->insert($sakura_table_name, $privkey);
+        }
+        if (!$wpdb->get_var("SHOW COLUMNS FROM {$wpdb->comments} LIKE 'comment_markdown'")) {
+            $wpdb->query("ALTER TABLE {$wpdb->comments} ADD comment_markdown text");
+        }
+        $sakura_table_ready = $wpdb->get_var("SELECT COUNT(*) FROM $sakura_table_name WHERE mate_key = 'manifest_json'")
+            && $wpdb->get_var("SELECT COUNT(*) FROM $sakura_table_name WHERE mate_key = 'json_time'")
+            && $wpdb->get_var("SELECT COUNT(*) FROM $sakura_table_name WHERE mate_key = 'privkey'")
+            && $wpdb->get_var("SHOW COLUMNS FROM {$wpdb->comments} LIKE 'comment_markdown'");
+        if ($sakura_table_ready && !$wpdb->last_error) {
+            update_option('sakura_db_version', '1');
+        }
     }
     //reduce sql query
     $sakura_image_array = $wpdb->get_var("SELECT `mate_value` FROM  $sakura_table_name WHERE `mate_key`='manifest_json'");
