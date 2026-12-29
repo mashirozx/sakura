@@ -470,26 +470,67 @@ if (!function_exists('akina_comment_format')) {
  */
 function get_author_class($comment_author_email, $user_id)
 {
+    echo sakura_get_author_level_html($comment_author_email);
+}
+
+/**
+ * 获取访客等级数据
+ *
+ * @param string $email 评论者邮箱
+ * @return array level: 0 无等级，1-7 对应 Lv0-Lv6；count: 评论数；html: 徽章
+ */
+function sakura_get_author_level($email)
+{
     global $wpdb;
-    $author_count = count($wpdb->get_results(
-        "SELECT comment_ID as author_count FROM $wpdb->comments WHERE comment_author_email = '$comment_author_email' "));
-    if ($author_count >= 1 && $author_count < 5) //数字可自行修改，代表评论次数。
-    {
-        echo '<span class="showGrade0" title="Lv0"><img src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.9/img/Sakura/images/level/level_0.svg" style="height: 1.5em; max-height: 1.5em; display: inline-block;"></span>';
-    } else if ($author_count >= 6 && $author_count < 10) {
-        echo '<span class="showGrade1" title="Lv1"><img src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.9/img/Sakura/images/level/level_1.svg" style="height: 1.5em; max-height: 1.5em; display: inline-block;"></span>';
-    } else if ($author_count >= 10 && $author_count < 20) {
-        echo '<span class="showGrade2" title="Lv2"><img src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.9/img/Sakura/images/level/level_2.svg" style="height: 1.5em; max-height: 1.5em; display: inline-block;"></span>';
-    } else if ($author_count >= 20 && $author_count < 40) {
-        echo '<span class="showGrade3" title="Lv3"><img src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.9/img/Sakura/images/level/level_3.svg" style="height: 1.5em; max-height: 1.5em; display: inline-block;"></span>';
-    } else if ($author_count >= 40 && $author_count < 80) {
-        echo '<span class="showGrade4" title="Lv4"><img src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.9/img/Sakura/images/level/level_4.svg" style="height: 1.5em; max-height: 1.5em; display: inline-block;"></span>';
-    } else if ($author_count >= 80 && $author_count < 160) {
-        echo '<span class="showGrade5" title="Lv5"><img src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.9/img/Sakura/images/level/level_5.svg" style="height: 1.5em; max-height: 1.5em; display: inline-block;"></span>';
-    } else if ($author_count >= 160) {
-        echo '<span class="showGrade6" title="Lv6"><img src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.9/img/Sakura/images/level/level_6.svg" style="height: 1.5em; max-height: 1.5em; display: inline-block;"></span>';
+    $count = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(comment_ID) FROM $wpdb->comments WHERE comment_author_email = %s",
+        $email
+    ));
+
+    $levels = array(
+        1 => array('min' => 1,   'max' => 5),
+        2 => array('min' => 6,   'max' => 9),
+        3 => array('min' => 10,  'max' => 19),
+        4 => array('min' => 20,  'max' => 39),
+        5 => array('min' => 40,  'max' => 79),
+        6 => array('min' => 80,  'max' => 159),
+        7 => array('min' => 160, 'max' => PHP_INT_MAX),
+    );
+
+    $level = 0;
+    foreach ($levels as $lv => $range) {
+        if ($count >= $range['min'] && $count <= $range['max']) {
+            $level = $lv;
+            break;
+        }
     }
 
+    $html = '';
+    if ($level > 0) {
+        $grade = $level - 1;
+        $html = '<span class="showGrade' . $grade . '" title="Lv' . $grade . '">'
+            . '<img src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.9/img/Sakura/images/level/level_' . $grade . '.svg"'
+            . ' style="height: 1.5em; max-height: 1.5em; display: inline-block;">'
+            . '</span>';
+    }
+
+    return array(
+        'level' => $level,
+        'count' => $count,
+        'html' => $html,
+    );
+}
+
+/**
+ * 获取访客等级徽章 HTML
+ *
+ * @param string $email 评论者邮箱
+ * @return string
+ */
+function sakura_get_author_level_html($email)
+{
+    $result = sakura_get_author_level($email);
+    return $result['html'];
 }
 
 /**
