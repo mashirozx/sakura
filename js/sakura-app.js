@@ -1936,6 +1936,7 @@ $(function () {
         if ($(this).hasClass('done')) {
             return false;
         } else {
+            var $btn = $(this);
             $(this).addClass('done');
             var id = $(this).data("id"),
                 action = $(this).data('action'),
@@ -1948,6 +1949,8 @@ $(function () {
             };
             $.post(Poi.ajaxurl, ajax_data, function (data) {
                 $(rateHolder).html(data);
+            }).fail(function () {
+                $btn.removeClass('done');
             });
             return false;
         }

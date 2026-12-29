@@ -1899,7 +1899,13 @@ function create_sakura_table()
         if (!$wpdb->get_var("SHOW COLUMNS FROM {$wpdb->comments} LIKE 'comment_markdown'")) {
             $wpdb->query("ALTER TABLE {$wpdb->comments} ADD comment_markdown text");
         }
-        update_option('sakura_db_version', '1');
+        $sakura_table_ready = $wpdb->get_var("SELECT COUNT(*) FROM $sakura_table_name WHERE mate_key = 'manifest_json'")
+            && $wpdb->get_var("SELECT COUNT(*) FROM $sakura_table_name WHERE mate_key = 'json_time'")
+            && $wpdb->get_var("SELECT COUNT(*) FROM $sakura_table_name WHERE mate_key = 'privkey'")
+            && $wpdb->get_var("SHOW COLUMNS FROM {$wpdb->comments} LIKE 'comment_markdown'");
+        if ($sakura_table_ready && !$wpdb->last_error) {
+            update_option('sakura_db_version', '1');
+        }
     }
     //reduce sql query
     $sakura_image_array = $wpdb->get_var("SELECT `mate_value` FROM  $sakura_table_name WHERE `mate_key`='manifest_json'");
