@@ -171,34 +171,8 @@ if(!function_exists('siren_ajax_comment_callback')) {
       }
       $user = wp_get_current_user();
       do_action('set_comment_cookies', $comment, $user);
-      $GLOBALS['comment'] = $comment; //根据你的评论结构自行修改，如使用默认主题则无需修改
-      ?>
-      <li <?php comment_class(); ?> id="comment-<?php echo esc_attr(comment_ID()); ?>">
-        <div class="contents">
-          <div class="comment-arrow">
-            <div class="main shadow">
-                <div class="profile">
-                  <a href="<?php comment_author_url(); ?>"><?php echo get_avatar( $comment->comment_author_email, '80', '', get_comment_author() ); ?></a>
-                </div>
-                <div class="commentinfo">
-                  <section class="commeta">
-                    <div class="left">
-                      <h4 class="author"><a href="<?php comment_author_url(); ?>"><?php echo get_avatar( $comment->comment_author_email, '80', '', get_comment_author() ); ?><?php comment_author(); ?> <span class="isauthor" title="<?php esc_attr_e('Author', 'sakura'); ?>"></span></a></h4>
-                    </div>
-                    <div class="right">
-                      <div class="info"><time datetime="<?php comment_date('Y-m-d'); ?>"><?php echo poi_time_since(strtotime($comment->comment_date), true );//comment_date(get_option('date_format')); ?></time></div>
-                    </div>
-                  </section>
-                </div>
-                <div class="body">
-                  <?php comment_text(); ?>
-                </div>
-            </div>
-            <div class="arrow-left"></div>
-          </div>
-        </div>
-      </li>
-      <?php die();
+      sakura_render_comment_item($comment, array(), 0, true);
+      die();
     }
 }
 add_action('wp_ajax_nopriv_ajax_comment', 'siren_ajax_comment_callback');
