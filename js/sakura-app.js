@@ -707,7 +707,8 @@ $.fn.commentPrivate = function () {
         var ajax_data = {
             action: "siren_private",
             p_id: idp,
-            p_action: actionp
+            p_action: actionp,
+            _wpnonce: Poi.nonce
         };
         $.post("/wp-admin/admin-ajax.php", ajax_data, function (data) {
             $(rateHolderp).html(data);
