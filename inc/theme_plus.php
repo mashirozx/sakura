@@ -845,7 +845,7 @@ function sakura_parse_useragent($ua){
       }
     }elseif (preg_match('/Windows Phone/i', $ua)) {
       $matches = explode(';',$ua);
-      $os = array('name' => $matches[2], 'icon' => "windows_phone");
+      $os = array('name' => isset($matches[2]) ? $matches[2] : '', 'icon' => "windows_phone");
     }
   }elseif (preg_match('#iPod.*.CPU.([a-zA-Z0-9.( _)]+)#i', $ua, $matches)) {
     $os = array('name' => "iPod ".$matches[1], 'icon' => "iphone");
