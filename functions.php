@@ -1806,16 +1806,11 @@ if (akina_option('sakura_widget')) {
 // 评论Markdown解析
 function markdown_parser($incoming_comment)
 {
-    global $wpdb, $comment_markdown_content;
+    global $comment_markdown_content;
     $re = '/```([\s\S]*?)```[\s]*|`{1,2}[^`](.*?)`{1,2}|\[.*?\]\([\s\S]*?\)/m';
     if (preg_replace($re, 'temp', $incoming_comment['comment_content']) != strip_tags(preg_replace($re, 'temp', $incoming_comment['comment_content']))) {
         siren_ajax_comment_err('评论只支持Markdown啦，见谅╮(￣▽￣)╭<br>Markdown Supported while <i class="fa fa-code" aria-hidden="true"></i> Forbidden');
         return ($incoming_comment);
-    }
-    $myCustomer = $wpdb->get_row("SELECT * FROM wp_comments");
-    //Add column if not present.
-    if (!isset($myCustomer->comment_markdown)) {
-        $wpdb->query("ALTER TABLE wp_comments ADD comment_markdown text");
     }
     $comment_markdown_content = $incoming_comment['comment_content'];
     include 'inc/Parsedown.php';
@@ -1872,33 +1867,39 @@ function create_sakura_table()
 {
     global $wpdb, $sakura_image_array, $sakura_privkey;
     $sakura_table_name = $wpdb->base_prefix . 'sakura';
-    require_once ABSPATH . "wp-admin/includes/upgrade.php";
-    dbDelta("CREATE TABLE IF NOT EXISTS `" . $sakura_table_name . "` (
-        `mate_key` varchar(50) COLLATE utf8_bin NOT NULL,
-        `mate_value` text COLLATE utf8_bin NOT NULL,
-        PRIMARY KEY (`mate_key`)
-        ) ENGINE=MyISAM DEFAULT CHARSET=utf8 COLLATE=utf8_bin AUTO_INCREMENT=1 ;");
-    //default data
-    if (!$wpdb->get_var("SELECT COUNT(*) FROM $sakura_table_name WHERE mate_key = 'manifest_json'")) {
-        $manifest = array(
-            "mate_key" => "manifest_json",
-            "mate_value" => file_get_contents(get_template_directory() . "/manifest/manifest.json"),
-        );
-        $wpdb->insert($sakura_table_name, $manifest);
-    }
-    if (!$wpdb->get_var("SELECT COUNT(*) FROM $sakura_table_name WHERE mate_key = 'json_time'")) {
-        $time = array(
-            "mate_key" => "json_time",
-            "mate_value" => date("Y-m-d H:i:s", time()),
-        );
-        $wpdb->insert($sakura_table_name, $time);
-    }
-    if (!$wpdb->get_var("SELECT COUNT(*) FROM $sakura_table_name WHERE mate_key = 'privkey'")) {
-        $privkey = array(
-            "mate_key" => "privkey",
-            "mate_value" => wp_generate_password(8),
-        );
-        $wpdb->insert($sakura_table_name, $privkey);
+    if (!get_option('sakura_db_version')) {
+        require_once ABSPATH . "wp-admin/includes/upgrade.php";
+        dbDelta("CREATE TABLE IF NOT EXISTS `" . $sakura_table_name . "` (
+            `mate_key` varchar(50) COLLATE utf8_bin NOT NULL,
+            `mate_value` text COLLATE utf8_bin NOT NULL,
+            PRIMARY KEY (`mate_key`)
+            ) ENGINE=MyISAM DEFAULT CHARSET=utf8 COLLATE=utf8_bin AUTO_INCREMENT=1 ;");
+        //default data
+        if (!$wpdb->get_var("SELECT COUNT(*) FROM $sakura_table_name WHERE mate_key = 'manifest_json'")) {
+            $manifest = array(
+                "mate_key" => "manifest_json",
+                "mate_value" => file_get_contents(get_template_directory() . "/manifest/manifest.json"),
+            );
+            $wpdb->insert($sakura_table_name, $manifest);
+        }
+        if (!$wpdb->get_var("SELECT COUNT(*) FROM $sakura_table_name WHERE mate_key = 'json_time'")) {
+            $time = array(
+                "mate_key" => "json_time",
+                "mate_value" => date("Y-m-d H:i:s", time()),
+            );
+            $wpdb->insert($sakura_table_name, $time);
+        }
+        if (!$wpdb->get_var("SELECT COUNT(*) FROM $sakura_table_name WHERE mate_key = 'privkey'")) {
+            $privkey = array(
+                "mate_key" => "privkey",
+                "mate_value" => wp_generate_password(8),
+            );
+            $wpdb->insert($sakura_table_name, $privkey);
+        }
+        if (!$wpdb->get_var("SHOW COLUMNS FROM {$wpdb->comments} LIKE 'comment_markdown'")) {
+            $wpdb->query("ALTER TABLE {$wpdb->comments} ADD comment_markdown text");
+        }
+        update_option('sakura_db_version', '1');
     }
     //reduce sql query
     $sakura_image_array = $wpdb->get_var("SELECT `mate_value` FROM  $sakura_table_name WHERE `mate_key`='manifest_json'");
