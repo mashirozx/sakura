@@ -120,11 +120,8 @@ window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}
 					</div>	
 				</div>
 			</header><!-- #masthead -->
-			<?php if (get_post_meta(get_the_ID(), 'cover_type', true) == 'hls') {
-                the_video_headPattern_hls();
-            } elseif (get_post_meta(get_the_ID(), 'cover_type', true) == 'normal') { 
-                the_video_headPattern_normal();
-            }else {
-                the_headPattern();
-            } ?>
+			<?php
+            $cover_type = get_post_meta(get_the_ID(), 'cover_type', true);
+            sakura_head_pattern($cover_type === 'hls' ? 'hls' : ($cover_type === 'normal' ? 'normal' : 'image'));
+            ?>
 		    <div id="content" class="site-content">
