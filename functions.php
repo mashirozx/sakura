@@ -602,6 +602,7 @@ function get_the_link_items($id = null)
 
 function get_link_items()
 {
+    $result = '';
     $linkcats = get_terms('link_category');
     if (!empty($linkcats)) {
         foreach ($linkcats as $linkcat) {
