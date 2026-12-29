@@ -1676,11 +1676,10 @@ function html_tag_parser($content)
     //With Thumbnail: !{alt}(url)[th_url]
     if (preg_match_all('/\!\{.*?\)\[.*?\]/i', $content, $matches)) {
         foreach ($matches[0] as $match) {
-            $content = str_replace(
-                $match,
-                preg_replace('/!\{([^\{\}]+)*\}\(' . $url_regex . '\)\[' . $url_regex . '\]/i', $with_thumbnail, $match),
-                $content
-            );
+            $replaced = preg_replace('/!\{([^\{\}]+)*\}\(' . $url_regex . '\)\[' . $url_regex . '\]/i', $with_thumbnail, $match);
+            if ($replaced !== null) {
+                $content = str_replace($match, $replaced, $content);
+            }
         }
     }
 
