@@ -182,7 +182,7 @@ function get_qq_info(WP_REST_Request $request) {
             'success' => false,
             'message' => 'Unauthorized client.'
         );
-    } elseif (isset($_GET['qq']) && is_string($_GET['qq']) && preg_match('/^\d+$/', $_GET['qq'])) {
+    } elseif (isset($_GET['qq']) && is_string($_GET['qq']) && preg_match('/^\d+\z/', $_GET['qq'])) {
         $qq = $_GET['qq'];
         $output = QQ::get_qq_info($qq);
     } else {
