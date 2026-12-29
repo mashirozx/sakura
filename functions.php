@@ -1322,19 +1322,22 @@ function hello_hero()
 }
 
 /*私密评论*/
-add_action('wp_ajax_nopriv_siren_private', 'siren_private');
 add_action('wp_ajax_siren_private', 'siren_private');
 function siren_private()
 {
-    $comment_id = $_POST["p_id"];
-    $action = $_POST["p_action"];
-    if ($action == 'set_private') {
+    check_ajax_referer('wp_rest', '_wpnonce');
+    if (!current_user_can('manage_options')) {
+        wp_die('Forbidden', '', array('response' => 403));
+    }
+    $comment_id = isset($_POST['p_id']) ? absint($_POST['p_id']) : 0;
+    $action = isset($_POST['p_action']) ? sanitize_text_field(wp_unslash($_POST['p_action'])) : '';
+    if ($comment_id && $action == 'set_private') {
         update_comment_meta($comment_id, '_private', 'true');
-        $i_private = get_comment_meta($comment_ID, '_private', true);
+        $i_private = get_comment_meta($comment_id, '_private', true);
         if (!empty($i_private)) {
-            echo '否';
-        } else {
             echo '是';
+        } else {
+            echo '否';
         }
     }
     die;
