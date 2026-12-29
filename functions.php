@@ -558,9 +558,10 @@ add_action('wp_ajax_specs_zan', 'specs_zan');
 function specs_zan()
 {
     global $wpdb, $post;
-    $id = $_POST["um_id"];
-    $action = $_POST["um_action"];
-    if ($action == 'ding') {
+    check_ajax_referer('wp_rest', '_wpnonce');
+    $id = isset($_POST["um_id"]) ? absint($_POST["um_id"]) : 0;
+    $action = isset($_POST["um_action"]) ? sanitize_text_field($_POST["um_action"]) : '';
+    if ($action == 'ding' && $id) {
         $specs_raters = get_post_meta($id, 'specs_zan', true);
         $expire = time() + 99999999;
         $domain = ($_SERVER['HTTP_HOST'] != 'localhost') ? $_SERVER['HTTP_HOST'] : false; // make cookies work with localhost

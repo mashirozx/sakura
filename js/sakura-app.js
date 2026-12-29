@@ -1943,7 +1943,8 @@ $(function () {
             var ajax_data = {
                 action: "specs_zan",
                 um_id: id,
-                um_action: action
+                um_action: action,
+                _wpnonce: Poi.nonce
             };
             $.post(Poi.ajaxurl, ajax_data, function (data) {
                 $(rateHolder).html(data);
