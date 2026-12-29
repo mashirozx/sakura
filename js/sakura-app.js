@@ -700,10 +700,11 @@ $.fn.commentPrivate = function () {
         alert('您之前已设过私密评论');
         return false;
     } else {
-        $(this).addClass('private_now');
-        var idp = $(this).data('idp'),
-            actionp = $(this).data('actionp'),
-            rateHolderp = $(this).children('.has_set_private');
+        var $btn = $(this);
+        $btn.addClass('private_now');
+        var idp = $btn.data('idp'),
+            actionp = $btn.data('actionp'),
+            rateHolderp = $btn.children('.has_set_private');
         var ajax_data = {
             action: "siren_private",
             p_id: idp,
@@ -712,6 +713,11 @@ $.fn.commentPrivate = function () {
         };
         $.post("/wp-admin/admin-ajax.php", ajax_data, function (data) {
             $(rateHolderp).html(data);
+        }).fail(function (xhr) {
+            $btn.removeClass('private_now');
+            if (xhr && xhr.status === 403) {
+                alert('页面已过期，请刷新后重试。\nPage expired, please refresh and try again.');
+            }
         });
         return false;
     }
