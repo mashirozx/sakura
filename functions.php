@@ -1801,22 +1801,41 @@ if (akina_option('sakura_widget')) {
     }
 }
 
+/**
+ * Request-scoped storage for raw Markdown comment content.
+ */
+class Sakura_Markdown_Store
+{
+    private static $raw = null;
+
+    public static function set($raw)
+    {
+        self::$raw = $raw;
+    }
+
+    public static function take()
+    {
+        $raw = self::$raw;
+        self::$raw = null;
+        return $raw;
+    }
+}
+
 // 评论Markdown解析
 function markdown_parser($incoming_comment)
 {
-    global $wpdb, $comment_markdown_content;
+    global $wpdb;
     $re = '/```([\s\S]*?)```[\s]*|`{1,2}[^`](.*?)`{1,2}|\[.*?\]\([\s\S]*?\)/m';
     if (preg_replace($re, 'temp', $incoming_comment['comment_content']) != strip_tags(preg_replace($re, 'temp', $incoming_comment['comment_content']))) {
         siren_ajax_comment_err('评论只支持Markdown啦，见谅╮(￣▽￣)╭<br>Markdown Supported while <i class="fa fa-code" aria-hidden="true"></i> Forbidden');
         return ($incoming_comment);
     }
     $myCustomer = $wpdb->get_row("SELECT * FROM wp_comments");
-    //Add column if not present.
     if (!isset($myCustomer->comment_markdown)) {
         $wpdb->query("ALTER TABLE wp_comments ADD comment_markdown text");
     }
-    $comment_markdown_content = $incoming_comment['comment_content'];
-    include 'inc/Parsedown.php';
+    Sakura_Markdown_Store::set($incoming_comment['comment_content']);
+    require_once get_template_directory() . '/inc/Parsedown.php';
     $Parsedown = new Parsedown();
     $incoming_comment['comment_content'] = $Parsedown->setUrlsLinked(false)->text($incoming_comment['comment_content']);
     return $incoming_comment;
@@ -1827,9 +1846,12 @@ remove_filter( 'comment_text', 'make_clickable', 9 );
 //保存Markdown评论
 function save_markdown_comment($comment_ID, $comment_approved)
 {
-    global $wpdb, $comment_markdown_content;
+    global $wpdb;
     $comment = get_comment($comment_ID);
-    $comment_content = $comment_markdown_content;
+    $comment_content = Sakura_Markdown_Store::take();
+    if ($comment_content === null) {
+        return;
+    }
     //store markdow content
     $wpdb->query("UPDATE wp_comments SET comment_markdown='" . $comment_content . "' WHERE comment_ID='" . $comment_ID . "';");
 }
