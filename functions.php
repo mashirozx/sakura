@@ -279,7 +279,7 @@ function sakura_convertip_lookup($ip)
         }
         $info = $data['data'];
         foreach (array('region', 'city', 'isp') as $field) {
-            if (isset($info[$field]) && !is_string($info[$field])) {
+            if (array_key_exists($field, $info) && !is_string($info[$field])) {
                 return 'Unknown';
             }
         }
