@@ -248,15 +248,48 @@ require get_template_directory() . '/inc/categories-images.php';
 //Comment Location Start
 function convertip($ip)
 {
+    $cache_key = 'sakura_ip_' . md5($ip);
+    $cached = get_transient($cache_key);
+    if ($cached !== false) {
+        return $cached;
+    }
+    $result = sakura_convertip_lookup($ip);
+    if ($result !== 'System Error' && $result !== 'IP date file not exists or access denied') {
+        $ttl = ($result === 'Unknown' || $result === '') ? HOUR_IN_SECONDS : DAY_IN_SECONDS;
+        set_transient($cache_key, $result, $ttl);
+    }
+    return $result;
+}
+
+function sakura_convertip_lookup($ip)
+{
     error_reporting(E_ALL ^ E_NOTICE);
-    if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) === false) {
-        $file_contents = file_get_contents('http://ip.taobao.com/outGetIpInfo?accessKey=alibaba-inc&ip='.$ip);
-        $result = json_decode($file_contents,true);
-        if ($result['data']['country'] != '中国') {
-            return $result['data']['country'];
-        } else {
-            return $result['data']['region'].'&nbsp;·&nbsp;'.$result['data']['city'].'&nbsp;·&nbsp;'.$result['data']['isp'];
+    if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false) {
+        $url = 'http://ip.taobao.com/outGetIpInfo?accessKey=alibaba-inc&ip=' . $ip;
+        $response = wp_remote_get($url, array('timeout' => 3));
+        if (is_wp_error($response)) {
+            return 'Unknown';
         }
+        if ((int) wp_remote_retrieve_response_code($response) !== 200) {
+            return 'Unknown';
+        }
+        $data = json_decode(wp_remote_retrieve_body($response), true);
+        if (!is_array($data) || !isset($data['data']) || !is_array($data['data']) || !isset($data['data']['country']) || !is_string($data['data']['country'])) {
+            return 'Unknown';
+        }
+        $info = $data['data'];
+        foreach (array('region', 'city', 'isp') as $field) {
+            if (array_key_exists($field, $info) && !is_string($info[$field])) {
+                return 'Unknown';
+            }
+        }
+        if ($info['country'] != '中国') {
+            return $info['country'];
+        }
+        $region = isset($info['region']) ? $info['region'] : '';
+        $city = isset($info['city']) ? $info['city'] : '';
+        $isp = isset($info['isp']) ? $info['isp'] : '';
+        return $region.'&nbsp;·&nbsp;'.$city.'&nbsp;·&nbsp;'.$isp;
     } else {
         $dat_path = dirname(__FILE__) . '/inc/QQWry.Dat';
         if (!$fd = @fopen($dat_path, 'rb')) {
