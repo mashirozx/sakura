@@ -120,3 +120,43 @@ function akina_category_transient_flusher() {
 }
 add_action( 'edit_category', 'akina_category_transient_flusher' );
 add_action( 'save_post',     'akina_category_transient_flusher' );
+
+/**
+ * Render shared comment item template.
+ *
+ * @param WP_Comment $comment Comment object.
+ * @param array      $args    Walker arguments.
+ * @param int        $depth   Comment depth.
+ * @param bool       $is_ajax Whether rendering an AJAX response.
+ */
+if ( ! function_exists( 'sakura_render_comment_item' ) ) :
+function sakura_render_comment_item( $comment, $args = array(), $depth = 0, $is_ajax = false ) {
+	$GLOBALS['comment'] = $comment;
+	$template = locate_template( 'tpl/comment-item.php' );
+	if ( $template ) {
+		include $template;
+	}
+}
+endif;
+
+/**
+ * Render admin-only private comment controls.
+ *
+ * @param WP_Comment $comment Comment object.
+ */
+if ( ! function_exists( 'sakura_render_admin_comment_controls' ) ) :
+function sakura_render_admin_comment_controls( $comment ) {
+	$comment_ID = $comment->comment_ID;
+	$i_private = get_comment_meta( $comment_ID, '_private', true );
+	$flag = '';
+	$flag .= ' <i class="fa fa-snowflake-o" aria-hidden="true"></i> <a href="javascript:;" data-actionp="set_private" data-idp="' . esc_attr($comment->comment_ID) . '" id="sp" class="sm" style="color:rgba(0,0,0,.35)">' . __("Private", "sakura") . ': <span class="has_set_private">';
+	if (!empty($i_private)) {
+		$flag .= __("Yes", "sakura") . ' <i class="fa fa-lock" aria-hidden="true"></i>';
+	} else {
+		$flag .= __("No", "sakura") . ' <i class="fa fa-unlock" aria-hidden="true"></i>';
+	}
+	$flag .= '</span></a>';
+	$flag .= edit_comment_link('<i class="fa fa-pencil-square-o" aria-hidden="true"></i> ' . __("Edit", "mashiro"), ' <span style="color:rgba(0,0,0,.35)">', '</span>');
+	echo $flag;
+}
+endif;
