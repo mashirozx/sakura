@@ -1949,8 +1949,11 @@ $(function () {
             };
             $.post(Poi.ajaxurl, ajax_data, function (data) {
                 $(rateHolder).html(data);
-            }).fail(function () {
+            }).fail(function (xhr) {
                 $btn.removeClass('done');
+                if (xhr && xhr.status === 403) {
+                    alert('页面已过期，请刷新后重试。\nPage expired, please refresh and try again.');
+                }
             });
             return false;
         }
