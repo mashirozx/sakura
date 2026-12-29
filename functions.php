@@ -274,16 +274,16 @@ function sakura_convertip_lookup($ip)
             return 'Unknown';
         }
         $data = json_decode(wp_remote_retrieve_body($response), true);
-        if (!is_array($data) || !isset($data['data']) || !is_array($data['data']) || !isset($data['data']['country'])) {
+        if (!is_array($data) || !isset($data['data']) || !is_array($data['data']) || !isset($data['data']['country']) || !is_string($data['data']['country'])) {
             return 'Unknown';
         }
         $info = $data['data'];
         if ($info['country'] != '中国') {
             return $info['country'];
         }
-        $region = isset($info['region']) ? $info['region'] : '';
-        $city = isset($info['city']) ? $info['city'] : '';
-        $isp = isset($info['isp']) ? $info['isp'] : '';
+        $region = isset($info['region']) && is_string($info['region']) ? $info['region'] : '';
+        $city = isset($info['city']) && is_string($info['city']) ? $info['city'] : '';
+        $isp = isset($info['isp']) && is_string($info['isp']) ? $info['isp'] : '';
         return $region.'&nbsp;·&nbsp;'.$city.'&nbsp;·&nbsp;'.$isp;
     } else {
         $dat_path = dirname(__FILE__) . '/inc/QQWry.Dat';
