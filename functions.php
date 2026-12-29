@@ -472,7 +472,7 @@ function get_author_class($comment_author_email, $user_id)
 {
     global $wpdb;
     $author_count = count($wpdb->get_results(
-        "SELECT comment_ID as author_count FROM $wpdb->comments WHERE comment_author_email = '$comment_author_email' "));
+        $wpdb->prepare("SELECT comment_ID as author_count FROM $wpdb->comments WHERE comment_author_email = %s", $comment_author_email)));
     if ($author_count >= 1 && $author_count < 5) //数字可自行修改，代表评论次数。
     {
         echo '<span class="showGrade0" title="Lv0"><img src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.9/img/Sakura/images/level/level_0.svg" style="height: 1.5em; max-height: 1.5em; display: inline-block;"></span>';
