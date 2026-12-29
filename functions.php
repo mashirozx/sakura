@@ -278,12 +278,17 @@ function sakura_convertip_lookup($ip)
             return 'Unknown';
         }
         $info = $data['data'];
+        foreach (array('region', 'city', 'isp') as $field) {
+            if (isset($info[$field]) && !is_string($info[$field])) {
+                return 'Unknown';
+            }
+        }
         if ($info['country'] != '中国') {
             return $info['country'];
         }
-        $region = isset($info['region']) && is_string($info['region']) ? $info['region'] : '';
-        $city = isset($info['city']) && is_string($info['city']) ? $info['city'] : '';
-        $isp = isset($info['isp']) && is_string($info['isp']) ? $info['isp'] : '';
+        $region = isset($info['region']) ? $info['region'] : '';
+        $city = isset($info['city']) ? $info['city'] : '';
+        $isp = isset($info['isp']) ? $info['isp'] : '';
         return $region.'&nbsp;·&nbsp;'.$city.'&nbsp;·&nbsp;'.$isp;
     } else {
         $dat_path = dirname(__FILE__) . '/inc/QQWry.Dat';
